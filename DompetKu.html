@@ -1,0 +1,3008 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DompetKu – Monitoring Keuangan</title>
+  <meta name="description"
+    content="Aplikasi monitoring keuangan pribadi: multi-dompet, pemasukan & pengeluaran harian, transfer antar dompet, backup data, dan asisten AI." />
+
+  <!-- ── PWA ── -->
+  <meta name="theme-color" content="#0f1117" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DompetKu" />
+  <meta name="application-name" content="DompetKu" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://generativelanguage.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ───────────────────────────────────────────
+       RESET & BASE
+    ─────────────────────────────────────────── */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #181c27;
+      --surface2: #1f2437;
+      --border: #2a3050;
+      --primary: #6c63ff;
+      --primary-lt: #8b84ff;
+      --green: #22c55e;
+      --red: #ef4444;
+      --orange: #f59e0b;
+      --blue: #3b82f6;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --radius: 14px;
+      --radius-sm: 8px;
+      --shadow: 0 4px 24px rgba(0, 0, 0, .35);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ───────────────────────────────────────────
+       SCROLLBAR
+    ─────────────────────────────────────────── */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 99px;
+    }
+
+    /* ───────────────────────────────────────────
+       LAYOUT
+    ─────────────────────────────────────────── */
+    header {
+      background: linear-gradient(135deg, #1a1d2e 0%, #13162b 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+      padding-top: max(14px, env(safe-area-inset-top));
+    }
+
+    header .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    header .logo {
+      font-size: 1.4rem;
+    }
+
+    header h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, #6c63ff, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    header .subtitle {
+      font-size: .7rem;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    header #headerDate {
+      display: none;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px 16px 100px;
+    }
+
+    /* ───────────────────────────────────────────
+       TABS – Desktop (hidden on mobile, replaced by bottom nav)
+    ─────────────────────────────────────────── */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 6px;
+      margin-bottom: 24px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-btn {
+      flex: none;
+      padding: 9px 20px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--muted);
+      font-size: .875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all .2s;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(108, 99, 255, .35);
+    }
+
+    .tab-btn:hover:not(.active) {
+      background: var(--surface2);
+      color: var(--text);
+    }
+
+    /* ───────────────────────────────────────────
+       BOTTOM NAV – Mobile only
+    ─────────────────────────────────────────── */
+    .bottom-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 200;
+      background: rgba(24, 28, 39, .95);
+      border-top: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .bottom-nav-inner {
+      display: flex;
+      align-items: stretch;
+    }
+
+    .bnav-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 10px 4px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: .6rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: color .2s;
+      letter-spacing: .03em;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .bnav-btn .bnav-icon {
+      font-size: 1.3rem;
+      transition: transform .2s;
+    }
+
+    .bnav-btn.active {
+      color: var(--primary-lt);
+    }
+
+    .bnav-btn.active .bnav-icon {
+      transform: translateY(-2px);
+    }
+
+    .bnav-btn:active .bnav-icon {
+      transform: scale(.88);
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeIn .25s ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ───────────────────────────────────────────
+       CARDS
+    ─────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: .8rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 14px;
+    }
+
+    /* ───────────────────────────────────────────
+       GRID
+    ─────────────────────────────────────────── */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+      gap: 14px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+      gap: 12px;
+    }
+
+    .mb-16 {
+      margin-bottom: 16px;
+    }
+
+    .mb-20 {
+      margin-bottom: 20px;
+    }
+
+    /* ───────────────────────────────────────────
+       SUMMARY STAT CARDS
+    ─────────────────────────────────────────── */
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      position: relative;
+      overflow: hidden;
+      transition: transform .2s, box-shadow .2s;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, .4);
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+    }
+
+    .stat-card.green::before {
+      background: var(--green);
+    }
+
+    .stat-card.red::before {
+      background: var(--red);
+    }
+
+    .stat-card.blue::before {
+      background: var(--blue);
+    }
+
+    .stat-card.purple::before {
+      background: var(--primary);
+    }
+
+    .stat-label {
+      font-size: .75rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .stat-value {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    .stat-value.green {
+      color: var(--green);
+    }
+
+    .stat-value.red {
+      color: var(--red);
+    }
+
+    .stat-value.blue {
+      color: var(--blue);
+    }
+
+    .stat-value.purple {
+      color: var(--primary-lt);
+    }
+
+    .stat-icon {
+      font-size: 1.6rem;
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      opacity: .15;
+    }
+
+    /* ───────────────────────────────────────────
+       WALLET CARDS
+    ─────────────────────────────────────────── */
+    .wallet-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      transition: transform .2s, box-shadow .2s;
+    }
+
+    .wallet-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
+    }
+
+    .wallet-card .wc-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .wallet-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+
+    .wallet-name {
+      font-weight: 600;
+      font-size: .9rem;
+    }
+
+    .wallet-type {
+      font-size: .7rem;
+      color: var(--muted);
+    }
+
+    .wallet-balance {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--green);
+    }
+
+    .wallet-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .wallet-del-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: .9rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      transition: all .2s;
+    }
+
+    .wallet-del-btn:hover {
+      background: rgba(239, 68, 68, .15);
+      color: var(--red);
+    }
+
+    .add-wallet-card {
+      background: var(--surface2);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      min-height: 120px;
+      transition: all .2s;
+      color: var(--muted);
+    }
+
+    .add-wallet-card:hover {
+      border-color: var(--primary);
+      color: var(--primary-lt);
+      background: rgba(108, 99, 255, .05);
+    }
+
+    .add-wallet-card .plus {
+      font-size: 1.8rem;
+    }
+
+    /* ───────────────────────────────────────────
+       FORMS
+    ─────────────────────────────────────────── */
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: .78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      padding: 11px 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: 16px;
+      /* 16px prevents iOS zoom on focus */
+      font-family: 'Inter', sans-serif;
+      transition: border-color .2s, box-shadow .2s;
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(108, 99, 255, .2);
+    }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+    }
+
+    select option {
+      background: var(--surface);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    /* ───────────────────────────────────────────
+       BUTTONS
+    ─────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: .875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-lt);
+      box-shadow: 0 4px 14px rgba(108, 99, 255, .4);
+    }
+
+    .btn-green {
+      background: var(--green);
+      color: #fff;
+    }
+
+    .btn-green:hover {
+      filter: brightness(1.1);
+      box-shadow: 0 4px 14px rgba(34, 197, 94, .35);
+    }
+
+    .btn-red {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .btn-red:hover {
+      filter: brightness(1.1);
+      box-shadow: 0 4px 14px rgba(239, 68, 68, .35);
+    }
+
+    .btn-orange {
+      background: var(--orange);
+      color: #111;
+    }
+
+    .btn-orange:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 4px 14px rgba(245, 158, 11, .35);
+    }
+
+    .btn-ghost {
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover {
+      background: var(--border);
+    }
+
+    .btn-sm {
+      padding: 6px 14px;
+      font-size: .8rem;
+    }
+
+    .btn-full {
+      width: 100%;
+      justify-content: center;
+    }
+
+    /* ───────────────────────────────────────────
+       TYPE TOGGLE (pemasukan / pengeluaran)
+    ─────────────────────────────────────────── */
+    .type-toggle {
+      display: flex;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .type-toggle label {
+      flex: 1;
+      text-align: center;
+      padding: 10px;
+      cursor: pointer;
+      margin: 0;
+      font-size: .875rem;
+      font-weight: 600;
+      transition: all .2s;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .type-toggle input[type="radio"] {
+      display: none;
+    }
+
+    .type-toggle input:checked+label {
+      background: var(--green);
+      color: #fff;
+    }
+
+    .type-toggle.expense input:checked+label {
+      background: var(--red);
+    }
+
+    /* ───────────────────────────────────────────
+       TRANSACTION LIST
+    ─────────────────────────────────────────── */
+    .trx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .trx-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      transition: background .15s;
+    }
+
+    .trx-item:hover {
+      background: #252a3e;
+    }
+
+    .trx-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .trx-badge.income {
+      background: rgba(34, 197, 94, .15);
+    }
+
+    .trx-badge.expense {
+      background: rgba(239, 68, 68, .15);
+    }
+
+    .trx-badge.transfer {
+      background: rgba(59, 130, 246, .15);
+    }
+
+    .trx-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .trx-desc {
+      font-weight: 600;
+      font-size: .875rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .trx-meta {
+      font-size: .75rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .trx-amount {
+      font-weight: 700;
+      font-size: .9rem;
+      flex-shrink: 0;
+    }
+
+    .trx-amount.income {
+      color: var(--green);
+    }
+
+    .trx-amount.expense {
+      color: var(--red);
+    }
+
+    .trx-amount.transfer {
+      color: var(--blue);
+    }
+
+    .trx-del {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 4px 7px;
+      border-radius: 6px;
+      font-size: .85rem;
+      transition: all .2s;
+      flex-shrink: 0;
+    }
+
+    .trx-del:hover {
+      background: rgba(239, 68, 68, .15);
+      color: var(--red);
+    }
+
+    /* ───────────────────────────────────────────
+       FILTERS
+    ─────────────────────────────────────────── */
+    .filter-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+
+    .filter-bar .form-group {
+      margin-bottom: 0;
+      min-width: 140px;
+      flex: 1;
+    }
+
+    /* ───────────────────────────────────────────
+       MODAL
+    ─────────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 500;
+      padding: 0;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius) var(--radius) 0 0;
+      padding: 24px 20px;
+      padding-bottom: max(24px, env(safe-area-inset-bottom));
+      width: 100%;
+      max-width: 100%;
+      max-height: 92dvh;
+      overflow-y: auto;
+      box-shadow: 0 -8px 40px rgba(0, 0, 0, .5);
+      animation: slideUp .3s cubic-bezier(.34, 1.1, .64, 1);
+    }
+
+    /* pill handle */
+    .modal::before {
+      content: '';
+      display: block;
+      width: 40px;
+      height: 4px;
+      background: var(--border);
+      border-radius: 99px;
+      margin: 0 auto 20px;
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(40px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .modal-title {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 6px 10px;
+      border-radius: 6px;
+      transition: all .2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .modal-close:hover {
+      background: var(--surface2);
+      color: var(--text);
+    }
+
+    /* ───────────────────────────────────────────
+       EMPTY STATE
+    ─────────────────────────────────────────── */
+    .empty-state {
+      text-align: center;
+      padding: 48px 24px;
+      color: var(--muted);
+    }
+
+    .empty-state .empty-icon {
+      font-size: 3rem;
+      margin-bottom: 12px;
+      opacity: .4;
+    }
+
+    .empty-state p {
+      font-size: .9rem;
+    }
+
+    /* ───────────────────────────────────────────
+       BADGE CHIP
+    ─────────────────────────────────────────── */
+    .chip {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: .7rem;
+      font-weight: 600;
+      background: var(--surface2);
+      color: var(--muted);
+    }
+
+    .chip.income {
+      background: rgba(34, 197, 94, .15);
+      color: var(--green);
+    }
+
+    .chip.expense {
+      background: rgba(239, 68, 68, .15);
+      color: var(--red);
+    }
+
+    .chip.transfer {
+      background: rgba(59, 130, 246, .15);
+      color: var(--blue);
+    }
+
+    /* ───────────────────────────────────────────
+       RESPONSIVE
+    ─────────────────────────────────────────── */
+    /* ═══════════════════════════════════════════
+       RESPONSIVE BREAKPOINTS
+    ═══════════════════════════════════════════ */
+
+    /* ── Large tablet / small desktop ── */
+    @media (max-width: 900px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ── Tablet ── */
+    @media (max-width: 768px) {
+      .grid-4 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .stat-value {
+        font-size: 1.15rem;
+      }
+
+      .filter-bar .form-group {
+        min-width: calc(50% - 10px);
+      }
+    }
+
+    /* ── Mobile ── */
+    @media (max-width: 600px) {
+      .tabs {
+        display: none;
+      }
+
+      .bottom-nav {
+        display: block;
+      }
+
+      .container {
+        padding: 14px 12px 90px;
+      }
+
+      .form-row,
+      .form-row-3 {
+        grid-template-columns: 1fr;
+      }
+
+      .grid-3 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .grid-4 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .stat-value {
+        font-size: 1.05rem;
+      }
+
+      .stat-label {
+        font-size: .7rem;
+      }
+
+      .stat-icon {
+        font-size: 1.3rem;
+      }
+
+      .card {
+        padding: 16px;
+      }
+
+      .trx-item {
+        padding: 10px 12px;
+        gap: 10px;
+      }
+
+      .trx-amount {
+        font-size: .82rem;
+      }
+
+      .trx-meta {
+        font-size: .68rem;
+      }
+
+      .section-header {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .section-title {
+        font-size: .95rem;
+      }
+
+      .filter-bar {
+        gap: 8px;
+      }
+
+      .filter-bar .form-group {
+        min-width: calc(50% - 8px);
+        flex: 1 0 calc(50% - 8px);
+      }
+
+      .wallet-card {
+        padding: 14px;
+      }
+
+      .wallet-balance {
+        font-size: 1.1rem;
+      }
+
+      .add-wallet-card {
+        min-height: 100px;
+      }
+
+      .empty-state {
+        padding: 32px 16px;
+      }
+
+      .btn {
+        padding: 11px 16px;
+      }
+
+      .btn-sm {
+        padding: 8px 12px;
+      }
+
+      header #headerDate {
+        display: none;
+      }
+
+      .bnav-btn {
+        font-size: .55rem;
+        letter-spacing: 0;
+        padding: 10px 2px;
+      }
+    }
+
+    /* ── Very small (≤360px) ── */
+    @media (max-width: 360px) {
+
+      .grid-3,
+      .grid-4 {
+        grid-template-columns: 1fr;
+      }
+
+      .filter-bar .form-group {
+        min-width: 100%;
+        flex: 1 0 100%;
+      }
+
+      .bnav-btn {
+        font-size: .5rem;
+      }
+
+      .bnav-btn .bnav-icon {
+        font-size: 1.2rem;
+      }
+    }
+
+    /* ───────────────────────────────────────────
+       TOAST
+    ─────────────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 999;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 18px;
+      font-size: .875rem;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .4);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all .3s cubic-bezier(.34, 1.56, .64, 1);
+      pointer-events: none;
+    }
+
+    #toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    #toast.success {
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    #toast.error {
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    #toast.info {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    /* ───────────────────────────────────────────
+       MISC
+    ─────────────────────────────────────────── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 16px 0;
+    }
+
+    .text-muted {
+      color: var(--muted);
+      font-size: .85rem;
+    }
+
+    .flex {
+      display: flex;
+    }
+
+    .gap-8 {
+      gap: 8px;
+    }
+
+    .items-center {
+      align-items: center;
+    }
+
+    .justify-between {
+      justify-content: space-between;
+    }
+
+    .btn:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    /* ───────────────────────────────────────────
+       HEADER ICON BUTTON
+    ─────────────────────────────────────────── */
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 1.05rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all .2s;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .icon-btn:hover {
+      background: var(--border);
+    }
+
+    a {
+      color: var(--primary-lt);
+    }
+
+    code {
+      font-family: Consolas, monospace;
+      font-size: .9em;
+      color: var(--primary-lt);
+    }
+
+    /* ───────────────────────────────────────────
+       ASISTEN AI – CHAT
+    ─────────────────────────────────────────── */
+    .ai-card {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .ai-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .chat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 260px;
+      max-height: 52vh;
+      overflow-y: auto;
+      padding: 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .chat-msg {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 88%;
+    }
+
+    .chat-msg.user {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .chat-msg.ai {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .chat-bubble {
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: .875rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .chat-msg.user .chat-bubble {
+      background: var(--primary);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .chat-msg.ai .chat-bubble {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .chat-msg.ai.error .chat-bubble {
+      border-color: var(--red);
+      color: #fca5a5;
+    }
+
+    .chat-card {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--green);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: .82rem;
+    }
+
+    .chat-card.err {
+      border-left-color: var(--red);
+    }
+
+    .chat-card-title {
+      font-weight: 700;
+      font-size: .8rem;
+      margin-bottom: 6px;
+    }
+
+    .chat-card-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 3px 0;
+      flex-wrap: wrap;
+    }
+
+    .chat-card-row .amt {
+      margin-left: auto;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .typing {
+      display: flex;
+      gap: 4px;
+      padding: 14px 16px;
+    }
+
+    .typing span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      animation: blink 1.2s infinite;
+    }
+
+    .typing span:nth-child(2) {
+      animation-delay: .2s;
+    }
+
+    .typing span:nth-child(3) {
+      animation-delay: .4s;
+    }
+
+    @keyframes blink {
+
+      0%,
+      80%,
+      100% {
+        opacity: .25;
+        transform: translateY(0);
+      }
+
+      40% {
+        opacity: 1;
+        transform: translateY(-3px);
+      }
+    }
+
+    .ai-suggest {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .suggest-chip {
+      padding: 7px 12px;
+      border-radius: 99px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: .76rem;
+      cursor: pointer;
+      transition: all .2s;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .suggest-chip:hover {
+      border-color: var(--primary);
+      color: var(--primary-lt);
+    }
+
+    .chat-input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .chat-input-row input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .chat-input-row .btn {
+      padding: 12px 16px;
+    }
+
+    .ai-warn {
+      display: none;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(245, 158, 11, .1);
+      border: 1px solid rgba(245, 158, 11, .4);
+      color: var(--orange);
+      font-size: .82rem;
+      line-height: 1.55;
+    }
+
+    .ai-warn.show {
+      display: block;
+    }
+
+    .ai-warn a {
+      color: var(--orange);
+      text-decoration: underline;
+    }
+
+    /* ───────────────────────────────────────────
+       SETTINGS MODAL
+    ─────────────────────────────────────────── */
+    .settings-block {
+      padding: 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 14px;
+    }
+
+    .settings-block-title {
+      font-weight: 700;
+      font-size: .85rem;
+      margin-bottom: 8px;
+    }
+
+    .backup-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .backup-row .btn {
+      flex: 1 1 auto;
+      justify-content: center;
+      min-width: 140px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ════════════════════════════════════════════
+     HEADER
+════════════════════════════════════════════ -->
+  <header>
+    <div class="brand">
+      <span class="logo">👛</span>
+      <div>
+        <h1>DompetKu</h1>
+        <div class="subtitle">Monitoring Keuangan Pribadi</div>
+      </div>
+    </div>
+    <div class="flex gap-8 items-center">
+      <div id="headerDate" class="text-muted" style="font-size:.8rem;"></div>
+      <button class="icon-btn" onclick="openSettings()" title="Pengaturan" aria-label="Pengaturan">⚙️</button>
+    </div>
+  </header>
+
+  <!-- ════════════════════════════════════════════
+     MAIN
+════════════════════════════════════════════ -->
+  <div class="container">
+
+    <!-- TABS -->
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" onclick="switchTab('dashboard')">📊 Dashboard</button>
+      <button class="tab-btn" onclick="switchTab('transaksi')">💳 Transaksi</button>
+      <button class="tab-btn" onclick="switchTab('transfer')">🔄 Transfer</button>
+      <button class="tab-btn" onclick="switchTab('dompet')">👛 Dompet</button>
+      <button class="tab-btn" onclick="switchTab('riwayat')">📋 Riwayat</button>
+      <button class="tab-btn" onclick="switchTab('asisten')">🤖 Asisten AI</button>
+    </div>
+
+    <!-- ══════════ TAB: DASHBOARD ══════════ -->
+    <div id="tab-dashboard" class="tab-panel active">
+      <div class="grid-4 mb-16" id="statCards"></div>
+
+      <div class="grid-2 mb-20">
+        <div class="card">
+          <div class="card-title">📥 Pemasukan Bulan Ini</div>
+          <div id="dashIncomeList" class="trx-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">📤 Pengeluaran Bulan Ini</div>
+          <div id="dashExpenseList" class="trx-list"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🏦 Saldo Dompet</div>
+        <div id="dashWallets" class="grid-3" style="margin-top:4px;"></div>
+      </div>
+    </div>
+
+    <!-- ══════════ TAB: TRANSAKSI ══════════ -->
+    <div id="tab-transaksi" class="tab-panel">
+      <div class="grid-2">
+        <!-- Form -->
+        <div class="card">
+          <div class="card-title">➕ Tambah Transaksi</div>
+
+          <div class="form-group">
+            <div class="type-toggle" id="typeToggle">
+              <input type="radio" name="txType" id="typeIncome" value="income" checked />
+              <label for="typeIncome">📥 Pemasukan</label>
+              <input type="radio" name="txType" id="typeExpense" value="expense" />
+              <label for="typeExpense">📤 Pengeluaran</label>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="txDate">Tanggal</label>
+              <input type="date" id="txDate" />
+            </div>
+            <div class="form-group">
+              <label for="txWallet">Dompet</label>
+              <select id="txWallet"></select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="txDesc">Keterangan</label>
+            <input type="text" id="txDesc" placeholder="cth. Gaji, Makan siang, Bensin..." />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="txCategory">Kategori</label>
+              <select id="txCategory">
+                <option value="Makanan">🍽️ Makanan</option>
+                <option value="Transport">🚗 Transport</option>
+                <option value="Belanja">🛍️ Belanja</option>
+                <option value="Tagihan">💡 Tagihan</option>
+                <option value="Kesehatan">🏥 Kesehatan</option>
+                <option value="Hiburan">🎮 Hiburan</option>
+                <option value="Pendidikan">📚 Pendidikan</option>
+                <option value="Gaji">💰 Gaji</option>
+                <option value="Bonus">🎁 Bonus</option>
+                <option value="Investasi">📈 Investasi</option>
+                <option value="Lainnya">📦 Lainnya</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="txAmount">Jumlah (Rp)</label>
+              <input type="number" id="txAmount" placeholder="0" min="0" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="txNote">Catatan (opsional)</label>
+            <textarea id="txNote" placeholder="Catatan tambahan..."></textarea>
+          </div>
+
+          <button class="btn btn-primary btn-full" onclick="addTransaction()">
+            ✅ Simpan Transaksi
+          </button>
+        </div>
+
+        <!-- Recent -->
+        <div class="card">
+          <div class="section-header">
+            <div class="card-title" style="margin-bottom:0;">📝 Transaksi Terbaru</div>
+          </div>
+          <div id="recentTrxList" class="trx-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ TAB: TRANSFER ══════════ -->
+    <div id="tab-transfer" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">🔄 Transfer Antar Dompet</div>
+          <p class="text-muted mb-16" style="margin-bottom:16px;">
+            Transfer tidak mempengaruhi total pemasukan & pengeluaran. Biaya admin (jika ada) akan tercatat sebagai
+            pengeluaran.
+          </p>
+
+          <div class="form-row mb-16">
+            <div class="form-group">
+              <label for="tfFrom">Dari Dompet</label>
+              <select id="tfFrom"></select>
+            </div>
+            <div class="form-group">
+              <label for="tfTo">Ke Dompet</label>
+              <select id="tfTo"></select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="tfDate">Tanggal</label>
+              <input type="date" id="tfDate" />
+            </div>
+            <div class="form-group">
+              <label for="tfAmount">Jumlah Transfer (Rp)</label>
+              <input type="number" id="tfAmount" placeholder="0" min="0" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="tfAdmin">Biaya Admin (Rp)</label>
+              <input type="number" id="tfAdmin" placeholder="0" min="0" value="0" />
+            </div>
+            <div class="form-group">
+              <label for="tfNote">Keterangan</label>
+              <input type="text" id="tfNote" placeholder="cth. Top-up, Bayar utang..." />
+            </div>
+          </div>
+
+          <div id="tfPreview" class="card" style="background:var(--bg);margin-bottom:14px;display:none;">
+            <div class="card-title">Preview Transfer</div>
+            <div id="tfPreviewContent"></div>
+          </div>
+
+          <button class="btn btn-primary btn-full" onclick="doTransfer()">🔄 Proses Transfer</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">📋 Riwayat Transfer</div>
+          <div id="transferList" class="trx-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ TAB: DOMPET ══════════ -->
+    <div id="tab-dompet" class="tab-panel">
+      <div class="section-header mb-20">
+        <div class="section-title">🏦 Daftar Dompet</div>
+        <button class="btn btn-primary btn-sm" onclick="openAddWalletModal()">➕ Tambah Dompet</button>
+      </div>
+      <div id="walletGrid" class="grid-3"></div>
+    </div>
+
+    <!-- ══════════ TAB: RIWAYAT ══════════ -->
+    <div id="tab-riwayat" class="tab-panel">
+      <div class="card mb-16">
+        <div class="card-title">🔍 Filter</div>
+        <div class="filter-bar">
+          <div class="form-group">
+            <label for="fType">Jenis</label>
+            <select id="fType" onchange="renderHistory()">
+              <option value="all">Semua</option>
+              <option value="income">Pemasukan</option>
+              <option value="expense">Pengeluaran</option>
+              <option value="transfer">Transfer</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="fWallet">Dompet</label>
+            <select id="fWallet" onchange="renderHistory()">
+              <option value="all">Semua</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="fCat">Kategori</label>
+            <select id="fCat" onchange="renderHistory()">
+              <option value="all">Semua</option>
+              <option value="Makanan">Makanan</option>
+              <option value="Transport">Transport</option>
+              <option value="Belanja">Belanja</option>
+              <option value="Tagihan">Tagihan</option>
+              <option value="Kesehatan">Kesehatan</option>
+              <option value="Hiburan">Hiburan</option>
+              <option value="Pendidikan">Pendidikan</option>
+              <option value="Gaji">Gaji</option>
+              <option value="Bonus">Bonus</option>
+              <option value="Investasi">Investasi</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="fFrom">Dari Tanggal</label>
+            <input type="date" id="fFrom" onchange="renderHistory()" />
+          </div>
+          <div class="form-group">
+            <label for="fTo">Sampai Tanggal</label>
+            <input type="date" id="fTo" onchange="renderHistory()" />
+          </div>
+          <div class="form-group">
+            <label for="fSearch">Cari</label>
+            <input type="text" id="fSearch" placeholder="Keterangan..." oninput="renderHistory()" />
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-header">
+          <div class="card-title" style="margin-bottom:0;">📋 Semua Transaksi</div>
+          <span id="histCount" class="chip"></span>
+        </div>
+        <div id="historyList" class="trx-list" style="margin-top:12px;"></div>
+      </div>
+    </div>
+
+    <!-- ══════════ TAB: ASISTEN AI ══════════ -->
+    <div id="tab-asisten" class="tab-panel">
+      <div class="card ai-card">
+        <div class="ai-top">
+          <div>
+            <div class="card-title" style="margin-bottom:4px;">🤖 Asisten AI</div>
+            <div class="text-muted" style="font-size:.75rem;">Didukung Google Gemini · gemini-2.5-flash</div>
+          </div>
+          <div class="flex gap-8 items-center">
+            <span id="aiKeyStatus" class="chip expense">API Key belum diatur</span>
+            <button class="btn btn-ghost btn-sm" onclick="openSettings()">🔑 Pengaturan</button>
+          </div>
+        </div>
+
+        <div id="aiWarn" class="ai-warn">
+          ⚠️ Asisten AI belum aktif. Masukkan <b>Gemini API Key</b> di Pengaturan — bisa dibuat gratis di
+          <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a>.
+          API Key hanya disimpan di browser Anda (localStorage).
+        </div>
+
+        <div id="chatList" class="chat-list" aria-live="polite"></div>
+
+        <div class="ai-suggest" id="aiSuggest"></div>
+
+        <div class="chat-input-row">
+          <input type="text" id="aiInput" placeholder="cth. Tadi beli makan siang 35rb pakai Cash" autocomplete="off"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();sendAiMessage();}" />
+          <button class="btn btn-primary" id="aiSendBtn" onclick="sendAiMessage()" title="Kirim">➤</button>
+        </div>
+        <div class="text-muted" style="font-size:.7rem;line-height:1.5;">
+          Data dompet & transaksi dikirim ke Google Gemini setiap kali pesan dikirim.
+          Aksi yang dicatat AI selalu bisa dibatalkan lewat tombol "Batalkan".
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end .container -->
+
+  <!-- ════════════════════════════════════════════
+     BOTTOM NAVIGATION (Mobile)
+════════════════════════════════════════════ -->
+  <nav class="bottom-nav" aria-label="Navigasi">
+    <div class="bottom-nav-inner">
+      <button class="bnav-btn active" id="bnav-dashboard" onclick="switchTab('dashboard')">
+        <span class="bnav-icon">📊</span>
+        <span>Dashboard</span>
+      </button>
+      <button class="bnav-btn" id="bnav-transaksi" onclick="switchTab('transaksi')">
+        <span class="bnav-icon">💳</span>
+        <span>Transaksi</span>
+      </button>
+      <button class="bnav-btn" id="bnav-transfer" onclick="switchTab('transfer')">
+        <span class="bnav-icon">🔄</span>
+        <span>Transfer</span>
+      </button>
+      <button class="bnav-btn" id="bnav-dompet" onclick="switchTab('dompet')">
+        <span class="bnav-icon">👛</span>
+        <span>Dompet</span>
+      </button>
+      <button class="bnav-btn" id="bnav-riwayat" onclick="switchTab('riwayat')">
+        <span class="bnav-icon">📋</span>
+        <span>Riwayat</span>
+      </button>
+      <button class="bnav-btn" id="bnav-asisten" onclick="switchTab('asisten')">
+        <span class="bnav-icon">🤖</span>
+        <span>Asisten</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ════════════════════════════════════════════
+     MODAL – TAMBAH DOMPET
+════════════════════════════════════════════ -->
+  <div class="modal-overlay" id="addWalletModal" onclick="closeModal(event,'addWalletModal')">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">➕ Tambah Dompet Baru</span>
+        <button class="modal-close" onclick="closeAddWalletModal()">✕</button>
+      </div>
+
+      <div class="form-group">
+        <label for="wName">Nama Dompet</label>
+        <input type="text" id="wName" placeholder="cth. Tabungan BRI, Gopay..." />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="wEmoji">Ikon (Emoji)</label>
+          <input type="text" id="wEmoji" placeholder="💵" maxlength="4" />
+        </div>
+        <div class="form-group">
+          <label for="wColor">Warna</label>
+          <input type="color" id="wColor" value="#6c63ff" style="height:42px;padding:4px;" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="wBalance">Saldo Awal (Rp)</label>
+        <input type="number" id="wBalance" placeholder="0" min="0" value="0" />
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:4px;">
+        <button class="btn btn-ghost btn-full" onclick="closeAddWalletModal()">Batal</button>
+        <button class="btn btn-primary btn-full" onclick="addWallet()">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL – EDIT SALDO DOMPET -->
+  <div class="modal-overlay" id="editWalletModal" onclick="closeModal(event,'editWalletModal')">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">✏️ Edit Saldo Dompet</span>
+        <button class="modal-close" onclick="closeEditWalletModal()">✕</button>
+      </div>
+      <input type="hidden" id="ewId" />
+      <div class="form-group">
+        <label>Nama Dompet</label>
+        <input type="text" id="ewName" readonly style="opacity:.6;" />
+      </div>
+      <div class="form-group">
+        <label for="ewBalance">Saldo Sekarang (Rp)</label>
+        <input type="number" id="ewBalance" min="0" />
+      </div>
+      <div style="display:flex;gap:10px;margin-top:4px;">
+        <button class="btn btn-ghost btn-full" onclick="closeEditWalletModal()">Batal</button>
+        <button class="btn btn-primary btn-full" onclick="saveEditWallet()">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════
+     MODAL – PENGATURAN (API Key, Backup, PWA)
+════════════════════════════════════════════ -->
+  <div class="modal-overlay" id="settingsModal" onclick="closeModal(event,'settingsModal')">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">⚙️ Pengaturan</span>
+        <button class="modal-close" onclick="closeSettings()">✕</button>
+      </div>
+
+      <div class="settings-block">
+        <div class="settings-block-title">🔑 Gemini API Key</div>
+        <p class="text-muted" style="font-size:.78rem;margin-bottom:10px;line-height:1.5;">
+          Dipakai Asisten AI. Gratis — buat di
+          <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a>.
+          Key tersimpan hanya di localStorage browser ini dan tidak ikut dalam file backup.
+        </p>
+        <div class="form-group" style="margin-bottom:10px;">
+          <label for="geminiKey">API Key</label>
+          <input type="password" id="geminiKey" placeholder="AIza..." autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="backup-row">
+          <button class="btn btn-primary btn-sm" onclick="saveApiKey()">💾 Simpan API Key</button>
+          <button class="btn btn-ghost btn-sm" onclick="toggleKeyVisibility()">👁️ Lihat</button>
+          <button class="btn btn-ghost btn-sm" onclick="clearApiKey()">🗑️ Hapus</button>
+        </div>
+        <div id="keyStatus" class="text-muted" style="font-size:.75rem;margin-top:10px;"></div>
+      </div>
+
+      <div class="settings-block">
+        <div class="settings-block-title">💾 Backup Data</div>
+        <p class="text-muted" style="font-size:.78rem;margin-bottom:10px;line-height:1.5;">
+          Export seluruh data (dompet, transaksi, transfer) ke file .json, atau restore dari file backup DompetKu.
+        </p>
+        <div class="backup-row">
+          <button class="btn btn-green btn-sm" onclick="exportData()">📥 Export Data (.json)</button>
+          <label class="btn btn-ghost btn-sm" style="cursor:pointer;margin:0;">
+            📤 Import Data
+            <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(this)" />
+          </label>
+          <button class="btn btn-ghost btn-sm" id="installBtn" style="display:none;" onclick="installApp()">📱 Install Aplikasi</button>
+        </div>
+      </div>
+
+      <div class="settings-block" style="margin-bottom:0;">
+        <div class="settings-block-title">ℹ️ Tentang</div>
+        <div class="text-muted" style="font-size:.78rem;line-height:1.6;">
+          DompetKu v2 · data tersimpan lokal di browser (<code>dompetku_v2</code>).<br />
+          Bisa di-install sebagai aplikasi (PWA) & dipakai offline — buka lewat HTTPS atau localhost.
+        </div>
+      </div>
+
+      <button class="btn btn-ghost btn-full" onclick="closeSettings()" style="margin-top:16px;">Tutup</button>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast"></div>
+
+  <!-- ════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════ -->
+  <script>
+    /* ────────────────────────────────────────
+       STATE
+    ──────────────────────────────────────── */
+    const DEFAULT_WALLETS = [
+      { id: 'cash', name: 'Cash', emoji: '💵', color: '#22c55e', balance: 0 },
+      { id: 'coin', name: 'Coin', emoji: '🪙', color: '#f59e0b', balance: 0 },
+      { id: 'mandiri', name: 'Mandiri', emoji: '🏦', color: '#3b82f6', balance: 0 },
+      { id: 'bca', name: 'BCA', emoji: '💳', color: '#1d4ed8', balance: 0 },
+      { id: 'dana', name: 'DANA', emoji: '💙', color: '#0ea5e9', balance: 0 },
+      { id: 'ovo', name: 'OVO', emoji: '💜', color: '#7c3aed', balance: 0 },
+      { id: 'seabank', name: 'SeaBank', emoji: '🐟', color: '#06b6d4', balance: 0 },
+      { id: 'btn', name: 'BTN', emoji: '🏛️', color: '#f97316', balance: 0 },
+    ];
+
+    let state = {
+      wallets: [],
+      transactions: [],   // {id, type:'income'|'expense', date, wallet, desc, category, amount, note}
+      transfers: [],      // {id, date, from, to, amount, admin, note}
+    };
+
+    /* ────────────────────────────────────────
+       PERSIST
+    ──────────────────────────────────────── */
+    function save() { localStorage.setItem('dompetku_v2', JSON.stringify(state)); }
+    function load() {
+      try {
+        const d = JSON.parse(localStorage.getItem('dompetku_v2'));
+        if (d) state = d;
+        else state.wallets = JSON.parse(JSON.stringify(DEFAULT_WALLETS));
+      } catch { state.wallets = JSON.parse(JSON.stringify(DEFAULT_WALLETS)); }
+    }
+
+    /* ────────────────────────────────────────
+       API KEY – GEMINI (Asisten AI)
+       Disimpan terpisah dari state agar tidak ikut
+       ke dalam file backup.
+    ──────────────────────────────────────── */
+    const GEMINI_MODEL = 'gemini-2.5-flash';
+    const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent';
+    const KEY_STORAGE = 'dompetku_gemini_key';
+    const AI_CATEGORIES = ['Makanan', 'Transport', 'Belanja', 'Tagihan', 'Kesehatan', 'Hiburan', 'Pendidikan', 'Gaji', 'Bonus', 'Investasi', 'Lainnya'];
+    const AI_SUGGESTIONS = [
+      'Ringkas keuangan saya bulan ini',
+      'Pengeluaran terbesar bulan ini apa?',
+      'Beli makan siang 35rb pakai Cash',
+      'Transfer 200rb dari BCA ke DANA admin 2500'
+    ];
+    const AI = { history: [], busy: false, pendingUndo: null };
+
+    function getApiKey() { return (localStorage.getItem(KEY_STORAGE) || '').trim(); }
+
+    /* ────────────────────────────────────────
+       UTILS
+    ──────────────────────────────────────── */
+    const uid = () => Math.random().toString(36).slice(2, 10);
+    const fmt = v => 'Rp ' + Math.abs(+v).toLocaleString('id-ID');
+    const today = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const fmtDate = d => new Date(d + 'T00:00').toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+
+    function getWallet(id) { return state.wallets.find(w => w.id === id); }
+
+    function toast(msg, type = 'success') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'show ' + type;
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.className = ''; }, 2600);
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.bnav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        if (b.getAttribute('onclick').includes(name)) b.classList.add('active');
+      });
+      const bnav = document.getElementById('bnav-' + name);
+      if (bnav) bnav.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderAll();
+    }
+
+    /* ────────────────────────────────────────
+       WALLET SELECT OPTIONS
+    ──────────────────────────────────────── */
+    function populateWalletSelects() {
+      ['txWallet', 'tfFrom', 'tfTo', 'fWallet'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const cur = el.value;
+        const allOpt = id === 'fWallet' ? '<option value="all">Semua</option>' : '';
+        el.innerHTML = allOpt + state.wallets.map(w =>
+          `<option value="${w.id}">${w.emoji} ${w.name}</option>`
+        ).join('');
+        if (cur) el.value = cur;
+      });
+    }
+
+    /* ────────────────────────────────────────
+       TRANSACTIONS
+    ──────────────────────────────────────── */
+    function addTransaction() {
+      const type = document.querySelector('input[name="txType"]:checked').value;
+      const date = document.getElementById('txDate').value;
+      const walletId = document.getElementById('txWallet').value;
+      const desc = document.getElementById('txDesc').value.trim();
+      const category = document.getElementById('txCategory').value;
+      const amount = parseFloat(document.getElementById('txAmount').value);
+      const note = document.getElementById('txNote').value.trim();
+
+      if (!date) return toast('Tanggal wajib diisi!', 'error');
+      if (!desc) return toast('Keterangan wajib diisi!', 'error');
+      if (!amount || amount <= 0) return toast('Jumlah harus lebih dari 0!', 'error');
+
+      const res = createTransaction({ type, date, wallet: walletId, desc, category, amount, note });
+      if (!res.ok) return toast(res.error, 'error');
+      save();
+
+      // reset
+      document.getElementById('txDesc').value = '';
+      document.getElementById('txAmount').value = '';
+      document.getElementById('txNote').value = '';
+      toast(`✅ ${type === 'income' ? 'Pemasukan' : 'Pengeluaran'} berhasil ditambahkan!`);
+      renderAll();
+    }
+
+    /* ────────────────────────────────────────
+       TRANSFER
+    ──────────────────────────────────────── */
+    function doTransfer() {
+      const fromId = document.getElementById('tfFrom').value;
+      const toId = document.getElementById('tfTo').value;
+      const date = document.getElementById('tfDate').value;
+      const amount = parseFloat(document.getElementById('tfAmount').value);
+      const admin = parseFloat(document.getElementById('tfAdmin').value) || 0;
+      const note = document.getElementById('tfNote').value.trim();
+
+      if (fromId === toId) return toast('Dompet asal & tujuan tidak boleh sama!', 'error');
+      if (!date) return toast('Tanggal wajib diisi!', 'error');
+      if (!amount || amount <= 0) return toast('Jumlah harus lebih dari 0!', 'error');
+
+      const res = createTransfer({ from: fromId, to: toId, date, amount, admin, note });
+      if (!res.ok) return toast(res.error, 'error');
+      const from = getWallet(fromId);
+      const to = getWallet(toId);
+      save();
+
+      document.getElementById('tfAmount').value = '';
+      document.getElementById('tfAdmin').value = '0';
+      document.getElementById('tfNote').value = '';
+      document.getElementById('tfPreview').style.display = 'none';
+
+      toast(`🔄 Transfer ${fmt(amount)} dari ${from.name} ke ${to.name} berhasil!`);
+      renderAll();
+    }
+
+    // Live preview
+    ['tfFrom', 'tfTo', 'tfAmount', 'tfAdmin'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateTransferPreview);
+      document.getElementById(id).addEventListener('change', updateTransferPreview);
+    });
+
+    function updateTransferPreview() {
+      const fromId = document.getElementById('tfFrom').value;
+      const toId = document.getElementById('tfTo').value;
+      const amount = parseFloat(document.getElementById('tfAmount').value) || 0;
+      const admin = parseFloat(document.getElementById('tfAdmin').value) || 0;
+      const prev = document.getElementById('tfPreview');
+      const cont = document.getElementById('tfPreviewContent');
+
+      if (!amount || fromId === toId) { prev.style.display = 'none'; return; }
+
+      const from = getWallet(fromId);
+      const to = getWallet(toId);
+      if (!from || !to) return;
+
+      prev.style.display = 'block';
+      cont.innerHTML = `
+    <div class="flex gap-8 items-center" style="flex-wrap:wrap;gap:10px;">
+      <div style="flex:1;min-width:140px;text-align:center;">
+        <div style="font-size:1.5rem;">${from.emoji}</div>
+        <div style="font-weight:600;">${from.name}</div>
+        <div style="color:var(--muted);font-size:.8rem;">Saldo: ${fmt(from.balance)}</div>
+        <div style="color:var(--red);font-size:.8rem;margin-top:4px;">- ${fmt(amount + admin)}</div>
+      </div>
+      <div style="font-size:1.4rem;color:var(--primary);">→</div>
+      <div style="flex:1;min-width:140px;text-align:center;">
+        <div style="font-size:1.5rem;">${to.emoji}</div>
+        <div style="font-weight:600;">${to.name}</div>
+        <div style="color:var(--muted);font-size:.8rem;">Saldo: ${fmt(to.balance)}</div>
+        <div style="color:var(--green);font-size:.8rem;margin-top:4px;">+ ${fmt(amount)}</div>
+      </div>
+    </div>
+    ${admin > 0 ? `<div style="margin-top:10px;font-size:.8rem;color:var(--orange);text-align:center;">⚠️ Biaya Admin: ${fmt(admin)}</div>` : ''}
+  `;
+    }
+
+    /* ────────────────────────────────────────
+       CORE: CREATE TRANSAKSI / TRANSFER
+       (dipakai form manual & Asisten AI)
+    ──────────────────────────────────────── */
+    function createTransaction(d) {
+      const wallet = getWallet(d.wallet);
+      if (!wallet) return { ok: false, error: 'Dompet tidak ditemukan!' };
+      const amount = Number(d.amount);
+      if (!isFinite(amount) || amount <= 0) return { ok: false, error: 'Jumlah harus lebih dari 0!' };
+      if (d.type === 'expense' && wallet.balance < amount) return { ok: false, error: 'Saldo tidak mencukupi!' };
+      wallet.balance += (d.type === 'income' ? amount : -amount);
+      const trx = {
+        id: uid(), type: d.type === 'income' ? 'income' : 'expense', date: d.date,
+        wallet: d.wallet, desc: d.desc, category: d.category, amount, note: d.note || ''
+      };
+      state.transactions.unshift(trx);
+      return { ok: true, id: trx.id, trx };
+    }
+
+    function createTransfer(d) {
+      if (d.from === d.to) return { ok: false, error: 'Dompet asal & tujuan tidak boleh sama!' };
+      const from = getWallet(d.from);
+      const to = getWallet(d.to);
+      if (!from || !to) return { ok: false, error: 'Dompet tidak valid!' };
+      const amount = Number(d.amount);
+      const admin = Number(d.admin) || 0;
+      if (!isFinite(amount) || amount <= 0) return { ok: false, error: 'Jumlah harus lebih dari 0!' };
+      if (admin < 0) return { ok: false, error: 'Biaya admin tidak valid!' };
+      const total = amount + admin;
+      if (from.balance < total) return { ok: false, error: `Saldo ${from.name} tidak mencukupi! (butuh ${fmt(total)})` };
+      from.balance -= total;
+      to.balance += amount;
+      const tf = { id: uid(), date: d.date, from: d.from, to: d.to, amount, admin, note: d.note || '' };
+      state.transfers.unshift(tf);
+      return { ok: true, id: tf.id, tf };
+    }
+
+    /* ────────────────────────────────────────
+       WALLET MANAGEMENT
+    ──────────────────────────────────────── */
+    function openAddWalletModal() { document.getElementById('addWalletModal').classList.add('open'); }
+    function closeAddWalletModal() { document.getElementById('addWalletModal').classList.remove('open'); }
+    function closeEditWalletModal() { document.getElementById('editWalletModal').classList.remove('open'); }
+
+    function closeModal(e, id) {
+      if (e.target.id === id) document.getElementById(id).classList.remove('open');
+    }
+
+    function addWallet() {
+      const name = document.getElementById('wName').value.trim();
+      const emoji = document.getElementById('wEmoji').value.trim() || '💼';
+      const color = document.getElementById('wColor').value;
+      const balance = parseFloat(document.getElementById('wBalance').value) || 0;
+
+      if (!name) return toast('Nama dompet wajib diisi!', 'error');
+
+      state.wallets.push({ id: uid(), name, emoji, color, balance });
+      save();
+      closeAddWalletModal();
+
+      document.getElementById('wName').value = '';
+      document.getElementById('wEmoji').value = '';
+      document.getElementById('wBalance').value = '0';
+
+      toast('✅ Dompet baru berhasil ditambahkan!');
+      renderAll();
+    }
+
+    function deleteWallet(id) {
+      const w = getWallet(id);
+      if (!confirm(`Hapus dompet "${w.name}"? Semua transaksi terkait juga akan ikut.`)) return;
+      state.wallets = state.wallets.filter(x => x.id !== id);
+      state.transactions = state.transactions.filter(t => t.wallet !== id);
+      state.transfers = state.transfers.filter(t => t.from !== id && t.to !== id);
+      save();
+      toast(`🗑️ Dompet "${w.name}" dihapus.`, 'info');
+      renderAll();
+    }
+
+    function openEditWalletModal(id) {
+      const w = getWallet(id);
+      document.getElementById('ewId').value = id;
+      document.getElementById('ewName').value = w.name;
+      document.getElementById('ewBalance').value = w.balance;
+      document.getElementById('editWalletModal').classList.add('open');
+    }
+
+    function saveEditWallet() {
+      const id = document.getElementById('ewId').value;
+      const bal = parseFloat(document.getElementById('ewBalance').value) || 0;
+      const w = getWallet(id);
+      w.balance = bal;
+      save();
+      closeEditWalletModal();
+      toast('✅ Saldo dompet diperbarui!');
+      renderAll();
+    }
+
+    function deleteTransaction(id) {
+      const trx = state.transactions.find(t => t.id === id);
+      if (!trx) return;
+      if (!confirm('Hapus transaksi ini?')) return;
+      const w = getWallet(trx.wallet);
+      if (w) w.balance -= (trx.type === 'income' ? trx.amount : -trx.amount);
+      state.transactions = state.transactions.filter(t => t.id !== id);
+      save();
+      toast('🗑️ Transaksi dihapus.', 'info');
+      renderAll();
+    }
+
+    function deleteTransfer(id) {
+      const tf = state.transfers.find(t => t.id === id);
+      if (!tf) return;
+      if (!confirm('Hapus transfer ini? Saldo akan dikembalikan.')) return;
+      const from = getWallet(tf.from);
+      const to = getWallet(tf.to);
+      if (from) from.balance += (tf.amount + tf.admin);
+      if (to) to.balance -= tf.amount;
+      state.transfers = state.transfers.filter(t => t.id !== id);
+      save();
+      toast('🗑️ Transfer dihapus, saldo dikembalikan.', 'info');
+      renderAll();
+    }
+
+    /* ────────────────────────────────────────
+       RENDER: DASHBOARD
+    ──────────────────────────────────────── */
+    function renderDashboard() {
+      const now = new Date();
+      const month = now.getMonth();
+      const year = now.getFullYear();
+
+      const monthTrx = state.transactions.filter(t => {
+        const d = new Date(t.date + 'T00:00');
+        return d.getMonth() === month && d.getFullYear() === year;
+      });
+
+      const totalIncome = monthTrx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+      const totalExpense = monthTrx.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      const totalBalance = state.wallets.reduce((s, w) => s + w.balance, 0);
+      const net = totalIncome - totalExpense;
+
+      document.getElementById('statCards').innerHTML = `
+    <div class="stat-card purple">
+      <div class="stat-label">Total Saldo</div>
+      <div class="stat-value purple">${fmt(totalBalance)}</div>
+      <div class="stat-icon">💰</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-label">Pemasukan Bulan Ini</div>
+      <div class="stat-value green">${fmt(totalIncome)}</div>
+      <div class="stat-icon">📥</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-label">Pengeluaran Bulan Ini</div>
+      <div class="stat-value red">${fmt(totalExpense)}</div>
+      <div class="stat-icon">📤</div>
+    </div>
+    <div class="stat-card ${net >= 0 ? 'green' : 'red'}">
+      <div class="stat-label">Selisih Bulan Ini</div>
+      <div class="stat-value ${net >= 0 ? 'green' : 'red'}">${net < 0 ? '-' : ''}${fmt(net)}</div>
+      <div class="stat-icon">${net >= 0 ? '📈' : '📉'}</div>
+    </div>
+  `;
+
+      // recent income
+      const incomes = monthTrx.filter(t => t.type === 'income').slice(0, 5);
+      document.getElementById('dashIncomeList').innerHTML =
+        incomes.length ? incomes.map(t => trxHTML(t)).join('') : emptyHTML('Belum ada pemasukan bulan ini');
+
+      // recent expense
+      const expenses = monthTrx.filter(t => t.type === 'expense').slice(0, 5);
+      document.getElementById('dashExpenseList').innerHTML =
+        expenses.length ? expenses.map(t => trxHTML(t)).join('') : emptyHTML('Belum ada pengeluaran bulan ini');
+
+      // wallets
+      document.getElementById('dashWallets').innerHTML = state.wallets.map(w => `
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;display:flex;align-items:center;gap:10px;">
+      <div style="width:32px;height:32px;border-radius:8px;background:${w.color}22;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;">${w.emoji}</div>
+      <div>
+        <div style="font-weight:600;font-size:.85rem;">${w.name}</div>
+        <div style="color:var(--green);font-size:.85rem;font-weight:700;">${fmt(w.balance)}</div>
+      </div>
+    </div>
+  `).join('');
+    }
+
+    /* ────────────────────────────────────────
+       RENDER: WALLETS
+    ──────────────────────────────────────── */
+    function renderWallets() {
+      const grid = document.getElementById('walletGrid');
+      grid.innerHTML = state.wallets.map(w => `
+    <div class="wallet-card">
+      <button class="wallet-del-btn" onclick="deleteWallet('${w.id}')" title="Hapus">🗑️</button>
+      <div class="wc-top">
+        <div class="wallet-icon" style="background:${w.color}22;">${w.emoji}</div>
+        <div>
+          <div class="wallet-name">${w.name}</div>
+          <div class="wallet-type">Dompet</div>
+        </div>
+      </div>
+      <div class="wallet-balance">${fmt(w.balance)}</div>
+      <div class="wallet-actions">
+        <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="openEditWalletModal('${w.id}')">✏️ Edit Saldo</button>
+      </div>
+    </div>
+  `).join('') + `
+    <div class="add-wallet-card" onclick="openAddWalletModal()">
+      <div class="plus">➕</div>
+      <div style="font-size:.85rem;font-weight:500;">Tambah Dompet</div>
+    </div>
+  `;
+    }
+
+    /* ────────────────────────────────────────
+       RENDER: RECENT TRANSACTIONS
+    ──────────────────────────────────────── */
+    function renderRecentTrx() {
+      const list = document.getElementById('recentTrxList');
+      const items = state.transactions.slice(0, 10);
+      list.innerHTML = items.length ? items.map(t => trxHTML(t, true)).join('') : emptyHTML('Belum ada transaksi');
+    }
+
+    /* ────────────────────────────────────────
+       RENDER: TRANSFER LIST
+    ──────────────────────────────────────── */
+    function renderTransferList() {
+      const list = document.getElementById('transferList');
+      list.innerHTML = state.transfers.length
+        ? state.transfers.slice(0, 20).map(tf => {
+          const from = getWallet(tf.from);
+          const to = getWallet(tf.to);
+          return `
+          <div class="trx-item">
+            <div class="trx-badge transfer">🔄</div>
+            <div class="trx-info">
+              <div class="trx-desc">${from?.emoji || ''} ${from?.name || tf.from} → ${to?.emoji || ''} ${to?.name || tf.to}</div>
+              <div class="trx-meta">${fmtDate(tf.date)}${tf.note ? ' · ' + tf.note : ''}${tf.admin > 0 ? ' · Admin: ' + fmt(tf.admin) : ''}</div>
+            </div>
+            <div class="trx-amount transfer">${fmt(tf.amount)}</div>
+            <button class="trx-del" onclick="deleteTransfer('${tf.id}')" title="Hapus">🗑️</button>
+          </div>
+        `;
+        }).join('')
+        : emptyHTML('Belum ada riwayat transfer');
+    }
+
+    /* ────────────────────────────────────────
+       RENDER: HISTORY
+    ──────────────────────────────────────── */
+    function renderHistory() {
+      const fType = document.getElementById('fType').value;
+      const fWallet = document.getElementById('fWallet').value;
+      const fCat = document.getElementById('fCat').value;
+      const fFrom = document.getElementById('fFrom').value;
+      const fTo = document.getElementById('fTo').value;
+      const fSearch = document.getElementById('fSearch').value.toLowerCase();
+
+      let items = [];
+
+      // combine transactions + transfers
+      state.transactions.forEach(t => items.push({ ...t, _kind: t.type }));
+      state.transfers.forEach(tf => {
+        const from = getWallet(tf.from);
+        const to = getWallet(tf.to);
+        items.push({
+          id: tf.id, _kind: 'transfer', date: tf.date,
+          desc: `Transfer ${from?.name || tf.from} → ${to?.name || tf.to}`,
+          amount: tf.amount, admin: tf.admin, wallet: tf.from, note: tf.note || ''
+        });
+      });
+
+      // sort by date desc
+      items.sort((a, b) => b.date.localeCompare(a.date));
+
+      // filter
+      if (fType !== 'all') items = items.filter(i => i._kind === fType);
+      if (fWallet !== 'all') items = items.filter(i => i.wallet === fWallet || (i._kind === 'transfer' && (state.transfers.find(t => t.id === i.id)?.to === fWallet)));
+      if (fCat !== 'all') items = items.filter(i => i._kind !== 'transfer' && i.category === fCat);
+      if (fFrom) items = items.filter(i => i.date >= fFrom);
+      if (fTo) items = items.filter(i => i.date <= fTo);
+      if (fSearch) items = items.filter(i => i.desc.toLowerCase().includes(fSearch) || (i.note || '').toLowerCase().includes(fSearch));
+
+      document.getElementById('histCount').textContent = items.length + ' transaksi';
+
+      const list = document.getElementById('historyList');
+      if (!items.length) { list.innerHTML = emptyHTML('Tidak ada data'); return; }
+
+      list.innerHTML = items.map(i => {
+        if (i._kind === 'transfer') {
+          const tf = state.transfers.find(t => t.id === i.id);
+          const from = getWallet(tf?.from);
+          const to = getWallet(tf?.to);
+          return `
+        <div class="trx-item">
+          <div class="trx-badge transfer">🔄</div>
+          <div class="trx-info">
+            <div class="trx-desc">${from?.emoji || ''} ${from?.name || ''} → ${to?.emoji || ''} ${to?.name || ''}</div>
+            <div class="trx-meta">${fmtDate(i.date)} <span class="chip transfer">Transfer</span>${i.note ? ' · ' + i.note : ''}${(tf?.admin || 0) > 0 ? ' · Admin: ' + fmt(tf.admin) : ''}</div>
+          </div>
+          <div class="trx-amount transfer">${fmt(i.amount)}</div>
+          <button class="trx-del" onclick="deleteTransfer('${i.id}')" title="Hapus">🗑️</button>
+        </div>
+      `;
+        }
+        return trxHTML(i, true);
+      }).join('');
+    }
+
+    /* ────────────────────────────────────────
+       HELPER: TRANSACTION HTML
+    ──────────────────────────────────────── */
+    function trxHTML(t, showDel = false) {
+      const w = getWallet(t.wallet);
+      const sign = t.type === 'income' ? '+' : '-';
+      const catEmoji = { Makanan: '🍽️', Transport: '🚗', Belanja: '🛍️', Tagihan: '💡', Kesehatan: '🏥', Hiburan: '🎮', Pendidikan: '📚', Gaji: '💰', Bonus: '🎁', Investasi: '📈', Lainnya: '📦' };
+      const ico = catEmoji[t.category] || '📦';
+      return `
+    <div class="trx-item">
+      <div class="trx-badge ${t.type}">${ico}</div>
+      <div class="trx-info">
+        <div class="trx-desc">${t.desc}</div>
+        <div class="trx-meta">${fmtDate(t.date)} · ${w?.emoji || ''} ${w?.name || t.wallet} <span class="chip ${t.type}">${t.type === 'income' ? 'Masuk' : 'Keluar'}</span> · ${t.category}</div>
+      </div>
+      <div class="trx-amount ${t.type}">${sign}${fmt(t.amount)}</div>
+      ${showDel ? `<button class="trx-del" onclick="deleteTransaction('${t.id}')" title="Hapus">🗑️</button>` : ''}
+    </div>
+  `;
+    }
+
+    function emptyHTML(msg) {
+      return `<div class="empty-state"><div class="empty-icon">📭</div><p>${msg}</p></div>`;
+    }
+
+    /* ────────────────────────────────────────
+       RENDER ALL
+    ──────────────────────────────────────── */
+    function renderAll() {
+      populateWalletSelects();
+      renderDashboard();
+      renderWallets();
+      renderRecentTrx();
+      renderTransferList();
+      renderHistory();
+    }
+
+    /* ────────────────────────────────────────
+       ASISTEN AI – CHAT UI & API
+    ──────────────────────────────────────── */
+    function openSettings() {
+      document.getElementById('geminiKey').value = getApiKey();
+      document.getElementById('geminiKey').type = 'password';
+      updateKeyStatus();
+      document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+
+    function saveApiKey() {
+      const v = document.getElementById('geminiKey').value.trim();
+      if (!v) return toast('API Key tidak boleh kosong!', 'error');
+      localStorage.setItem(KEY_STORAGE, v);
+      updateKeyStatus();
+      updateAiStatus();
+      toast('✅ API Key Gemini tersimpan.');
+    }
+
+    function clearApiKey() {
+      localStorage.removeItem(KEY_STORAGE);
+      document.getElementById('geminiKey').value = '';
+      updateKeyStatus();
+      updateAiStatus();
+      toast('🗑️ API Key dihapus.', 'info');
+    }
+
+    function toggleKeyVisibility() {
+      const el = document.getElementById('geminiKey');
+      el.type = el.type === 'password' ? 'text' : 'password';
+    }
+
+    function updateKeyStatus() {
+      const el = document.getElementById('keyStatus');
+      if (!el) return;
+      const k = getApiKey();
+      el.textContent = k
+        ? 'Tersimpan di browser: ' + k.slice(0, 4) + '••••' + k.slice(-4) + ' (' + k.length + ' karakter)'
+        : 'Belum ada API Key tersimpan.';
+    }
+
+    function updateAiStatus() {
+      const ok = !!getApiKey();
+      const chip = document.getElementById('aiKeyStatus');
+      chip.textContent = ok ? '🟢 API Key aktif' : '🔴 API Key belum diatur';
+      chip.className = 'chip ' + (ok ? 'income' : 'expense');
+      document.getElementById('aiWarn').classList.toggle('show', !ok);
+    }
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function chatScroll() {
+      const l = document.getElementById('chatList');
+      l.scrollTop = l.scrollHeight;
+    }
+
+    function appendChat(role, html, cardHTML) {
+      const list = document.getElementById('chatList');
+      const wrap = document.createElement('div');
+      wrap.className = 'chat-msg ' + role;
+      wrap.innerHTML = '<div class="chat-bubble">' + html + '</div>' + (cardHTML || '');
+      list.appendChild(wrap);
+      chatScroll();
+      return wrap;
+    }
+
+    function typingEl(on) {
+      let el = document.getElementById('aiTyping');
+      if (on) {
+        if (!el) {
+          el = document.createElement('div');
+          el.id = 'aiTyping';
+          el.className = 'chat-msg ai';
+          el.innerHTML = '<div class="chat-bubble typing"><span></span><span></span><span></span></div>';
+          document.getElementById('chatList').appendChild(el);
+        }
+        el.style.display = '';
+        chatScroll();
+      } else if (el) {
+        el.remove();
+      }
+    }
+
+    function renderAiWelcome() {
+      document.getElementById('chatList').innerHTML = '';
+      appendChat('ai',
+        'Halo! 👋 Saya asisten keuangan DompetKu.\n' +
+        'Saya bisa membaca saldo dompet, transaksi & transfer Anda, membuat ringkasan bulanan, analisis pengeluaran, saran hemat — ' +
+        'dan <b>mencatat transaksi / transfer</b> langsung dari bahasa sehari-hari.\n\n' +
+        'Contoh:\n' +
+        '• "Tadi beli kopi 25rb pakai Cash"\n' +
+        '• "Transfer 500rb dari Mandiri ke OVO admin 1000"\n' +
+        '• "Bulan ini pengeluaran terbesar di apa?"');
+      document.getElementById('aiSuggest').innerHTML = AI_SUGGESTIONS
+        .map(s => `<button class="suggest-chip" onclick="sendAiMessage(this.textContent)">${esc(s)}</button>`)
+        .join('');
+    }
+
+    async function sendAiMessage(text) {
+      const input = document.getElementById('aiInput');
+      const msg = (typeof text === 'string' ? text : input.value).trim();
+      if (!msg || AI.busy) return;
+      if (!getApiKey()) {
+        openSettings();
+        toast('Masukkan Gemini API Key terlebih dahulu.', 'error');
+        return;
+      }
+      input.value = '';
+      appendChat('user', esc(msg));
+      AI.history.push({ role: 'user', text: msg });
+      AI.busy = true;
+      document.getElementById('aiSendBtn').disabled = true;
+      typingEl(true);
+      try {
+        const raw = await callGemini();
+        const parsed = parseAiJson(raw);
+        const outcome = applyAiActions(parsed.actions);
+        let card = '';
+        if (outcome && outcome.error) {
+          card = `<div class="chat-card err"><div class="chat-card-title">❌ Aksi tidak dijalankan</div><div>${esc(outcome.error)}</div></div>`;
+        } else if (outcome) {
+          card = actionCardHTML(outcome);
+        }
+        appendChat('ai', esc(parsed.reply).replace(/\n/g, '<br>'), card);
+        AI.history.push({ role: 'model', text: JSON.stringify({ reply: parsed.reply, actions: parsed.actions }) });
+        if (AI.history.length > 20) AI.history = AI.history.slice(-20);
+      } catch (err) {
+        appendChat('ai error', '⚠️ ' + esc(friendlyAiError(err)));
+      } finally {
+        typingEl(false);
+        AI.busy = false;
+        document.getElementById('aiSendBtn').disabled = false;
+      }
+    }
+
+    async function callGemini() {
+      const res = await fetch(GEMINI_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': getApiKey() },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: buildAiContext() }] },
+          contents: AI.history.slice(-14).map(m => ({ role: m.role, parts: [{ text: m.text }] })),
+          generationConfig: { temperature: 0.2, responseMimeType: 'application/json' }
+        })
+      });
+      if (!res.ok) {
+        let detail = '';
+        try { const j = await res.json(); detail = (j && j.error && j.error.message) || ''; } catch (_) { }
+        const e = new Error('Gemini API error ' + res.status + (detail ? ' – ' + detail : ''));
+        e.status = res.status;
+        throw e;
+      }
+      const data = await res.json();
+      const parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+      const txt = parts.map(p => p.text || '').join('');
+      if (!txt.trim()) throw new Error('Respons AI kosong. Coba lagi.');
+      return txt;
+    }
+
+    function friendlyAiError(err) {
+      const msg = (err && err.message) || String(err);
+      const status = err && err.status;
+      if (status === 400) return 'Permintaan ditolak Gemini (400). Pastikan API Key valid dan model gemini-2.5-flash tersedia. ' + msg;
+      if (status === 401 || status === 403) return 'API Key tidak valid atau tidak punya akses (401/403). Periksa kembali di Pengaturan.';
+      if (status === 404) return 'Model tidak ditemukan (404). Pastikan nama model gemini-2.5-flash masih tersedia.';
+      if (status === 429) return 'Kuota Gemini habis (429). Coba lagi beberapa saat, atau periksa kuota API Key Anda.';
+      if (/failed to fetch|networkerror|load failed/i.test(msg)) return 'Tidak bisa terhubung ke Google Gemini. Periksa koneksi internet Anda.';
+      return msg;
+    }
+
+    /* Konteks (system prompt) = aturan JSON + snapshot data terbaru */
+    function buildAiContext() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const ym = now.getFullYear() + '-' + pad(now.getMonth() + 1);
+      const sum = (arr, type) => arr.filter(t => t.type === type).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const monthTrx = state.transactions.filter(t => String(t.date || '').startsWith(ym));
+      const byCat = {};
+      monthTrx.filter(t => t.type === 'expense').forEach(t => { byCat[t.category] = (byCat[t.category] || 0) + (Number(t.amount) || 0); });
+
+      const last6 = [];
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const key = d.getFullYear() + '-' + pad(d.getMonth() + 1);
+        const arr = state.transactions.filter(t => String(t.date || '').startsWith(key));
+        last6.push({ month: key, income: sum(arr, 'income'), expense: sum(arr, 'expense') });
+      }
+
+      const ctx = {
+        today: today(),
+        wallets: state.wallets.map(w => ({ id: w.id, name: w.name, balance: Number(w.balance) || 0 })),
+        categories: AI_CATEGORIES,
+        thisMonth: { income: sum(monthTrx, 'income'), expense: sum(monthTrx, 'expense'), expenseByCategory: byCat },
+        last6Months: last6,
+        recentTransactions: state.transactions.slice(0, 60).map(t => ({
+          type: t.type, date: t.date, amount: Number(t.amount) || 0, desc: t.desc, category: t.category, wallet: t.wallet, note: t.note || ''
+        })),
+        recentTransfers: state.transfers.slice(0, 20).map(t => ({
+          date: t.date, from: t.from, to: t.to, amount: Number(t.amount) || 0, admin: Number(t.admin) || 0, note: t.note || ''
+        }))
+      };
+
+      return [
+        'Kamu adalah asisten keuangan pribadi di dalam aplikasi "DompetKu". Selalu balas dalam Bahasa Indonesia yang ramah dan singkat.',
+        '',
+        'ATURAN OUTPUT — WAJIB:',
+        'Balas HANYA dengan JSON valid (tanpa markdown, tanpa teks di luar JSON) dengan struktur:',
+        '{"reply": "pesan untuk pengguna (boleh multi-baris)", "actions": []}',
+        '"actions" berisi 0 atau lebih aksi yang dijalankan aplikasi:',
+        '1) Mencatat pemasukan/pengeluaran:',
+        '{"type":"transaction","txType":"income" atau "expense","amount":<angka rupiah>,"wallet":"<id dompet>","desc":"<keterangan singkat>","category":"<kategori>","date":"YYYY-MM-DD","note":"<opsional>"}',
+        '2) Transfer antar dompet:',
+        '{"type":"transfer","from":"<id dompet>","to":"<id dompet>","amount":<angka>,"admin":<angka, 0 jika tidak ada>,"date":"YYYY-MM-DD","note":"<opsional>"}',
+        '',
+        'ATURAN AKSI:',
+        '- Buat aksi HANYA jika pengguna jelas meminta mencatat/menambah transaksi atau transfer. Untuk pertanyaan, analisis, atau saran: "actions" harus [].',
+        '- "wallet", "from", "to" HARUS berupa id dompet dari daftar DATA di bawah (bukan nama dompet).',
+        '- Jika dompet yang disebut tidak ada, jumlah tidak jelas, atau informasi kurang: JANGAN buat aksi — jelaskan di "reply" dan tanyakan.',
+        '- Jangan mengarang transaksi. Aksi selain dua jenis di atas (mis. menghapus data) tidak didukung.',
+        '- amount dan admin harus angka (contoh 35000), bukan "35rb".',
+        '- date format YYYY-MM-DD. Jika pengguna bilang "tadi"/"kemarin", hitung dari "today". Jika tidak disebut, gunakan "today".',
+        '- Maksimal 10 aksi per balasan.',
+        '- Kategori yang tersedia: ' + AI_CATEGORIES.join(', ') + '.',
+        '- Jika ada aksi, "reply" harus merangkum apa yang dicatat (jenis, jumlah, dompet) secara singkat.',
+        '',
+        'DATA APLIKASI SAAT INI (JSON):',
+        JSON.stringify(ctx)
+      ].join('\n');
+    }
+
+    /* Parse respons AI → { reply, actions } */
+    function parseAiJson(txt) {
+      let s = String(txt).trim();
+      s = s.replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
+      const a = s.indexOf('{'), b = s.lastIndexOf('}');
+      if (a >= 0 && b > a) s = s.slice(a, b + 1);
+      let obj;
+      try { obj = JSON.parse(s); } catch (_) { throw new Error('Format respons AI tidak terbaca. Coba lagi.'); }
+      const acts = Array.isArray(obj.actions) ? obj.actions
+        : (obj.actions && typeof obj.actions === 'object' ? [obj.actions] : []);
+      return {
+        reply: typeof obj.reply === 'string' && obj.reply.trim() ? obj.reply.trim() : 'Selesai.',
+        actions: acts.slice(0, 10)
+      };
+    }
+
+    function resolveWallet(ref) {
+      if (ref == null || String(ref).trim() === '') return null;
+      const r = String(ref).trim();
+      const byId = state.wallets.find(w => w.id === r);
+      if (byId) return byId;
+      const low = r.toLowerCase();
+      const byName = state.wallets.find(w => w.name.toLowerCase() === low);
+      if (byName) return byName;
+      return state.wallets.find(w => w.name.toLowerCase().includes(low) || low.includes(w.name.toLowerCase())) || null;
+    }
+
+    function normalizeDate(d) {
+      const s = String(d || '').slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s + 'T00:00'))) return s;
+      return today();
+    }
+
+    /* Validasi & normalisasi satu aksi AI */
+    function normalizeAction(a) {
+      if (!a || typeof a !== 'object') return { error: 'Aksi tidak dikenali.' };
+      const kind = String(a.type || a.action || '').toLowerCase();
+      if (kind === 'transaction' || kind === 'transaksi') {
+        const txType = String(a.txType || a.jenis || a.tipe || '').toLowerCase();
+        const wallet = resolveWallet(a.wallet || a.walletId || a.dompet);
+        const amount = Number(a.amount != null ? a.amount : a.jumlah);
+        const category = AI_CATEGORIES.includes(a.category) ? a.category : 'Lainnya';
+        if (txType !== 'income' && txType !== 'expense') return { error: 'Jenis transaksi tidak dikenali (harus income/expense).' };
+        if (!wallet) return { error: 'Dompet "' + (a.wallet || a.walletId || '?') + '" tidak ditemukan.' };
+        if (!isFinite(amount) || amount <= 0) return { error: 'Jumlah transaksi tidak valid.' };
+        return {
+          kind: 'transaction',
+          data: {
+            type: txType, date: normalizeDate(a.date || a.tanggal), wallet: wallet.id,
+            desc: String(a.desc || a.keterangan || category).slice(0, 120),
+            category, amount, note: String(a.note || '').slice(0, 300)
+          }
+        };
+      }
+      if (kind === 'transfer' || kind === 'transfers') {
+        const from = resolveWallet(a.from || a.dari || a.source);
+        const to = resolveWallet(a.to || a.ke || a.destination);
+        const amount = Number(a.amount != null ? a.amount : a.jumlah);
+        const admin = Number(a.admin != null ? a.admin : a.biayaAdmin) || 0;
+        if (!from) return { error: 'Dompet asal "' + (a.from || '?') + '" tidak ditemukan.' };
+        if (!to) return { error: 'Dompet tujuan "' + (a.to || '?') + '" tidak ditemukan.' };
+        if (from.id === to.id) return { error: 'Dompet asal dan tujuan tidak boleh sama.' };
+        if (!isFinite(amount) || amount <= 0) return { error: 'Jumlah transfer tidak valid.' };
+        if (admin < 0) return { error: 'Biaya admin tidak valid.' };
+        return {
+          kind: 'transfer',
+          data: {
+            from: from.id, to: to.id, date: normalizeDate(a.date || a.tanggal),
+            amount, admin, note: String(a.note || '').slice(0, 300)
+          }
+        };
+      }
+      return { error: 'Jenis aksi "' + (a.type || '?') + '" tidak didukung.' };
+    }
+
+    /* Validasi SEMUA aksi dulu (simulasi saldo), baru eksekusi.
+       Jika satu saja gagal → tidak ada data yang berubah. */
+    function applyAiActions(actions) {
+      if (!Array.isArray(actions) || !actions.length) return null;
+      const sim = {};
+      state.wallets.forEach(w => { sim[w.id] = Number(w.balance) || 0; });
+      const prepared = [];
+      for (let i = 0; i < actions.length; i++) {
+        const p = normalizeAction(actions[i]);
+        if (p.error) return { error: 'Aksi #' + (i + 1) + ': ' + p.error + ' Tidak ada data yang diubah.' };
+        if (p.kind === 'transaction') {
+          if (p.data.type === 'expense') {
+            if (sim[p.data.wallet] < p.data.amount) {
+              return { error: 'Aksi #' + (i + 1) + ': Saldo ' + getWallet(p.data.wallet).name + ' tidak mencukupi untuk ' + fmt(p.data.amount) + '. Tidak ada data yang diubah.' };
+            }
+            sim[p.data.wallet] -= p.data.amount;
+          } else {
+            sim[p.data.wallet] += p.data.amount;
+          }
+        } else {
+          const total = p.data.amount + p.data.admin;
+          if (sim[p.data.from] < total) {
+            return { error: 'Aksi #' + (i + 1) + ': Saldo ' + getWallet(p.data.from).name + ' tidak mencukupi (butuh ' + fmt(total) + '). Tidak ada data yang diubah.' };
+          }
+          sim[p.data.from] -= total;
+          sim[p.data.to] += p.data.amount;
+        }
+        prepared.push(p);
+      }
+
+      const record = { at: Date.now(), trxIds: [], tfIds: [], items: [] };
+      prepared.forEach(p => {
+        if (p.kind === 'transaction') {
+          const r = createTransaction(p.data);
+          if (r.ok) { record.trxIds.push(r.id); record.items.push({ kind: 'transaction', trx: r.trx }); }
+        } else {
+          const r = createTransfer(p.data);
+          if (r.ok) { record.tfIds.push(r.id); record.items.push({ kind: 'transfer', tf: r.tf }); }
+        }
+      });
+      save();
+      renderAll();
+
+      // Nonaktifkan tombol undo di kartu aksi sebelumnya (hanya grup terbaru yang bisa di-undo)
+      if (AI.pendingUndo) {
+        const prev = document.getElementById('undoCard-' + AI.pendingUndo.at);
+        const prevBtn = prev && prev.querySelector('button');
+        if (prevBtn) {
+          const note = document.createElement('div');
+          note.className = 'text-muted';
+          note.style.fontSize = '.72rem';
+          note.style.marginTop = '6px';
+          note.textContent = 'Undo tidak tersedia lagi (sudah ada aksi lebih baru).';
+          prevBtn.replaceWith(note);
+        }
+      }
+      AI.pendingUndo = record;
+      return record;
+    }
+
+    function actionCardHTML(record) {
+      const rows = record.items.map(it => {
+        if (it.kind === 'transaction') {
+          const t = it.trx, w = getWallet(t.wallet);
+          const sign = t.type === 'income' ? '+' : '-';
+          const color = t.type === 'income' ? 'var(--green)' : 'var(--red)';
+          return '<div class="chat-card-row"><span>' + (t.type === 'income' ? '📥' : '📤') + '</span>' +
+            '<span>' + esc(t.desc) + '</span><span class="chip ' + t.type + '">' + esc(t.category) + '</span>' +
+            '<span class="amt" style="color:' + color + '">' + sign + fmt(t.amount) + '</span></div>' +
+            '<div class="chat-card-row" style="color:var(--muted);font-size:.75rem;">' + esc(w ? w.name : t.wallet) + ' · ' + fmtDate(t.date) + '</div>';
+        }
+        const tf = it.tf, f = getWallet(tf.from), to = getWallet(tf.to);
+        return '<div class="chat-card-row"><span>🔄</span><span>' + esc(f ? f.name : tf.from) + ' → ' + esc(to ? to.name : tf.to) + '</span>' +
+          '<span class="amt" style="color:var(--blue)">' + fmt(tf.amount) + '</span></div>' +
+          '<div class="chat-card-row" style="color:var(--muted);font-size:.75rem;">' + fmtDate(tf.date) + (tf.admin > 0 ? ' · Admin ' + fmt(tf.admin) : '') + '</div>';
+      }).join('');
+      return '<div class="chat-card" id="undoCard-' + record.at + '">' +
+        '<div class="chat-card-title">✅ ' + record.items.length + ' aksi dicatat</div>' + rows +
+        '<button class="btn btn-ghost btn-sm" style="margin-top:8px;" onclick="undoAiActions(' + record.at + ')">↩️ Batalkan</button></div>';
+    }
+
+    function undoAiActions(at) {
+      const rec = AI.pendingUndo;
+      if (!rec || rec.at !== at) return toast('Tidak ada aksi yang bisa dibatalkan.', 'info');
+      rec.trxIds.forEach(id => {
+        const t = state.transactions.find(x => x.id === id);
+        if (!t) return;
+        const w = getWallet(t.wallet);
+        if (w) w.balance -= (t.type === 'income' ? t.amount : -t.amount);
+        state.transactions = state.transactions.filter(x => x.id !== id);
+      });
+      rec.tfIds.forEach(id => {
+        const tf = state.transfers.find(x => x.id === id);
+        if (!tf) return;
+        const f = getWallet(tf.from), to = getWallet(tf.to);
+        if (f) f.balance += tf.amount + tf.admin;
+        if (to) to.balance -= tf.amount;
+        state.transfers = state.transfers.filter(x => x.id !== id);
+      });
+      AI.pendingUndo = null;
+      AI.history.push({ role: 'user', text: '(Pengguna membatalkan aksi terakhir lewat tombol Batalkan. Data sudah dikembalikan seperti semula.)' });
+      save();
+      renderAll();
+      const card = document.getElementById('undoCard-' + at);
+      if (card) card.innerHTML = '<div class="chat-card-title" style="color:var(--red);">↩️ Aksi dibatalkan — data dikembalikan seperti semula.</div>';
+      appendChat('ai', '✅ Sudah dibatalkan. Saldo dompet & daftar transaksi dikembalikan seperti sebelum aksi tadi.');
+      toast('↩️ Aksi AI dibatalkan.', 'info');
+    }
+
+    /* ────────────────────────────────────────
+       BACKUP: EXPORT / IMPORT
+    ──────────────────────────────────────── */
+    function exportData() {
+      const payload = {
+        app: 'DompetKu',
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        state: { wallets: state.wallets, transactions: state.transactions, transfers: state.transfers }
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'dompetku-backup-' + today() + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      toast('📥 Backup berhasil diunduh.');
+    }
+
+    function normalizeState(raw) {
+      const num = v => { const n = Number(v); return isFinite(n) ? n : 0; };
+      const str = (v, def) => (typeof v === 'string' ? v : (v == null ? (def || '') : String(v)));
+      const d = raw || {};
+      const wallets = (Array.isArray(d.wallets) ? d.wallets : []).map(w => ({
+        id: str(w && w.id) || uid(),
+        name: str(w && w.name, 'Dompet') || 'Dompet',
+        emoji: str(w && w.emoji, '💼') || '💼',
+        color: str(w && w.color, '#6c63ff') || '#6c63ff',
+        balance: num(w && w.balance)
+      }));
+      const transactions = (Array.isArray(d.transactions) ? d.transactions : []).map(t => ({
+        id: str(t && t.id) || uid(),
+        type: t && t.type === 'income' ? 'income' : 'expense',
+        date: normalizeDate(t && t.date),
+        wallet: str(t && t.wallet),
+        desc: str(t && t.desc, 'Transaksi') || 'Transaksi',
+        category: AI_CATEGORIES.includes(t && t.category) ? t.category : 'Lainnya',
+        amount: num(t && t.amount),
+        note: str(t && t.note)
+      })).filter(t => t.wallet && t.amount > 0);
+      const transfers = (Array.isArray(d.transfers) ? d.transfers : []).map(t => ({
+        id: str(t && t.id) || uid(),
+        date: normalizeDate(t && t.date),
+        from: str(t && t.from),
+        to: str(t && t.to),
+        amount: num(t && t.amount),
+        admin: num(t && t.admin),
+        note: str(t && t.note)
+      })).filter(t => t.from && t.to && t.from !== t.to && t.amount > 0);
+      if (!wallets.length) throw new Error('Tidak ada data dompet di file backup.');
+      return { wallets, transactions, transfers };
+    }
+
+    function importData(input) {
+      const file = input && input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          const next = normalizeState(parsed && parsed.state ? parsed.state : parsed);
+          if (!confirm('Import akan MENGGANTI seluruh data saat ini (dompet, transaksi, transfer). Lanjutkan?')) return;
+          state = next;
+          AI.pendingUndo = null;
+          AI.history = [];
+          save();
+          renderAll();
+          renderAiWelcome();
+          toast('✅ Import berhasil: ' + state.wallets.length + ' dompet, ' + state.transactions.length + ' transaksi.');
+        } catch (err) {
+          toast('File backup tidak valid: ' + (err && err.message ? err.message : err), 'error');
+        } finally {
+          input.value = '';
+        }
+      };
+      reader.onerror = () => toast('Gagal membaca file.', 'error');
+      reader.readAsText(file);
+    }
+
+    /* ────────────────────────────────────────
+       PWA – INSTALL & SERVICE WORKER
+    ──────────────────────────────────────── */
+    let deferredInstallPrompt = null;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById('installBtn');
+      if (btn) btn.style.display = 'inline-flex';
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      const btn = document.getElementById('installBtn');
+      if (btn) btn.style.display = 'none';
+      toast('📱 DompetKu berhasil di-install.', 'success');
+    });
+
+    async function installApp() {
+      if (!deferredInstallPrompt) {
+        return toast('Install belum tersedia. Buka aplikasi lewat HTTPS/localhost di Chrome atau Edge.', 'info');
+      }
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      const btn = document.getElementById('installBtn');
+      if (btn) btn.style.display = 'none';
+      if (choice && choice.outcome === 'accepted') toast('📱 Menginstall DompetKu...', 'success');
+    }
+
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => { });
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+      }
+    });
+
+    /* ────────────────────────────────────────
+       INIT
+    ──────────────────────────────────────── */
+    function init() {
+      load();
+
+      // set today date defaults
+      const t = today();
+      document.getElementById('txDate').value = t;
+      document.getElementById('tfDate').value = t;
+
+      // header date
+      document.getElementById('headerDate').textContent =
+        new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+      // type toggle class change
+      document.querySelectorAll('input[name="txType"]').forEach(radio => {
+        radio.addEventListener('change', function () {
+          const toggle = document.getElementById('typeToggle');
+          toggle.className = 'type-toggle' + (this.value === 'expense' ? ' expense' : '');
+        });
+      });
+
+      updateKeyStatus();
+      updateAiStatus();
+      renderAiWelcome();
+
+      renderAll();
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+
+</html>
